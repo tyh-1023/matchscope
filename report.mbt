@@ -65,7 +65,7 @@ fn Report::status(self : Report, u : Int32, v : Int32) -> Status {
 /// Look up a candidate. Missing edges and invalid IDs return None.
 /// Forbidden is reserved for an edge present in the input.
 pub fn Report::classify(self : Report, u : Int32, v : Int32) -> Status? {
-  if u < 0 || u >= self.g.left || self.g.rows[u].binary_search(v) is Err(_) {
+  if !self.g.has_edge(u, v) {
     return None
   }
   Some(self.status(u, v))
@@ -92,6 +92,15 @@ pub fn Report::alternative(
   v : Int32,
 ) -> Array[(Int32, Int32)]? {
   guard self.classify(u, v) is Some(Flexible) else { return None }
+  Some(self.exchange(u, v))
+}
+
+///|
+fn Report::exchange(
+  self : Report,
+  u : Int32,
+  v : Int32,
+) -> Array[(Int32, Int32)] {
   let right = self.g.left + v
   let (tail, head) = if self.m.l[u] == v { (right, u) } else { (u, right) }
   // The candidate arc and a simple path back form one residual cycle.
@@ -112,5 +121,5 @@ pub fn Report::alternative(
     b = a
     a = parent[b]
   }
-  Some(pairs(next))
+  pairs(next)
 }
