@@ -1,5 +1,8 @@
 name: Verify
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -20,11 +23,14 @@ jobs:
       - run: moon version --all
       - run: moon check --deny-warn
       - run: moon build
+      - run: moon run cmd/demo
       - run: moon test --target wasm-gc
+      - run: moon test --target wasm
       - run: moon test --target js
       - run: moon test --target native
+      - run: moon coverage analyze -p tyh-1023/matchscope -- -f full_summary
       - name: Verify formatting and API
         run: |
-          moon fmt
+          moon fmt --check
           moon info
           git diff --exit-code

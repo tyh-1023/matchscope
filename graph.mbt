@@ -1,5 +1,6 @@
 ///|
-/// Counts are non-negative. The first invalid endpoint is reported in input order.
+/// InvalidSize carries the two counts. InvalidEdge carries (index, left, right)
+/// for the first invalid pair, before any sorting or duplicate removal.
 #derive(Eq, Debug)
 pub(all) enum InputError {
   InvalidSize(Int32, Int32)
@@ -16,12 +17,13 @@ pub struct Graph {
 
 ///|
 /// Validate and copy the input. Duplicate candidates count as one edge.
+/// Non-negative counts plus two auxiliary nodes must fit in an Int32.
 pub fn graph(
   left : Int32,
   right : Int32,
   edges : ArrayView[(Int32, Int32)],
 ) -> Result[Graph, InputError] {
-  if left < 0 || right < 0 || left > 2147483647 - right {
+  if left < 0 || right < 0 || left > 2147483645 - right {
     return Err(InvalidSize(left, right))
   }
   for i, pair in edges {
