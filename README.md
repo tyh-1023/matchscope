@@ -1,6 +1,6 @@
 # MatchScope
 
-[![CI](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml/badge.svg)](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml) · [MIT](LICENSE) · [中文原理与验收](docs/verification.md) · [AI 辅助设计资料](Proposal.md)
+[![CI](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml/badge.svg)](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml) · [MIT](LICENSE) · [JSON 命令行](docs/cli.md) · [中文原理与验收](docs/verification.md) · [AI 辅助设计资料](Proposal.md)
 
 **同样能配成两对，哪一对换不得？** MatchScope 用 MoonBit 分析所有最大基数二分匹配。只求解一次，就能区分必选、可替换、会损失配对数的候选，并按需生成另一份完整方案。仅使用 MoonBit 标准库。
 
@@ -25,10 +25,23 @@ cd matchscope
 moon check --deny-warn
 moon build
 moon run cmd/demo
+moon run -q --target wasm cmd/audit -- --file examples/runners.json
 moon test
 ```
 
 [示例程序](cmd/demo/main.mbt)依次演示同额回单、CI 排队、档案校对。所有名称和候选均为示例数据。
+
+## 用自己的任务名和机器名运行
+
+复制 [runners.json](examples/runners.json)，把 `left`、`right` 和 `edges` 换成自己的名称和候选。可选的 `rules` 用于同时固定或排除多对，`repair` 用于试算新增一项兼容关系。两种试算分别与原图比较，互不叠加。
+
+```sh
+moon run -q --target wasm cmd/audit -- --file examples/runners.json
+```
+
+示例中签名甲和签名乙争用同一台签名机。现有配置能并行运行 3 项任务，执行三条规则后只剩 2 项。若单独允许签名甲使用构建机一，就能同时运行 4 项。[完整 JSON 报告](examples/runners.report.json)还列出每条候选和每个顶点的状态、瓶颈证据及全部 4 种有效增容选择。
+
+CLI 只读输入，在标准输出写一份 JSON。成功时退出码为 0，输入无效时退出码为 2。支持文件、标准输入和直接传入 JSON，后端差异及错误处理见[命令行指南](docs/cli.md)。
 
 ## 在自己的模块里使用
 
