@@ -1,6 +1,6 @@
 # MatchScope
 
-[![CI](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml/badge.svg)](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml) · [MIT](LICENSE) · [中文原理与验收](docs/verification.md) · [项目提案](Proposal.md)
+[![CI](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml/badge.svg)](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml) · [MIT](LICENSE) · [中文原理与验收](docs/verification.md) · [AI 辅助设计资料](Proposal.md)
 
 **同样能配成两对，哪一对换不得？** MatchScope 用 MoonBit 分析所有最大基数二分匹配。只求解一次，就能区分必选、可替换、会损失配对数的候选，并按需生成另一份完整方案。仅使用 MoonBit 标准库。
 
@@ -60,6 +60,10 @@ test "runner bottleneck" {
   let cost = report.constrain(Require(2, 0)).unwrap()
   assert_eq(cost.matching, [(2, 0)])
   assert_true(graph.verify(cost, rule=Require(2, 0)))
+  let rules : Array[@matchscope.Constraint] = [Require(1, 0), Exclude(2, 1)]
+  let batch = graph.constrain_all(rules).unwrap()
+  assert_eq(batch.matching, [(1, 0)])
+  assert_true(graph.verify_all(batch, rules))
 }
 ```
 
@@ -81,6 +85,8 @@ test "runner bottleneck" {
 | `report.constrain(Require(u, v))` | 必须选中此候选时的一份最优匹配与余图点覆盖。候选不存在时返回 `None` |
 | `report.constrain(Exclude(u, v))` | 必须排除此候选时的一份最优匹配与余图点覆盖。候选不存在时返回 `None` |
 | `graph.verify(proof, rule=Require(u, v))` | 独立核对可行性与上界。排除候选时相应传入 `Exclude(u, v)` |
+| `graph.constrain_all(rules)` | 同时固定或排除多条候选，返回 `Ok(proof)` 或带原始规则位置的 `Err(error)` |
+| `graph.verify_all(proof, rules)` | 不调用求解器，按整组规则核对匹配和余图点覆盖 |
 
 每个数组结果都是独立副本。修改返回值不会改变报告。详细签名见 [pkg.generated.mbti](pkg.generated.mbti)。
 
@@ -88,10 +94,12 @@ test "runner bottleneck" {
 
 例子中的普通任务若一定要用 GPU 机器，最多只能配成一对。`constrain(Require(2, 0))` 会给出这一对及其最优性证据。固定这一对后，去掉已占用的任务和机器，剩下的图没有任何候选边，因此空点覆盖就证明不能再多配一对。`verify` 只用原始候选和给定规则核对证据，不运行最大匹配算法。
 
-每次查询只应用一个条件。若要同时固定多个互不冲突的配对，应先从候选图中移除它们的端点，再分析其余部分。
+一条规则可用 `report.constrain` 直接查询。多条规则的损失不能简单相加。假设两项任务都能在任意一台机器上运行。单独取消第一项任务的任一候选仍可配成两对，同时取消这两条候选就只能配成一对。`graph.constrain_all([Exclude(0, 0), Exclude(0, 1)])` 会重新求解余图，给出实际最优值和证据。
+
+规则位置从 0 开始。完全相同的规则只生效一次。`UnknownCandidate(i, u, v)` 表示第 i 条规则涉及原图中不存在的候选。`ConflictingRules(j, i)` 表示第 i 条规则首次产生冲突，j 是与它冲突的最早一条。不同的固定配对不能共享端点，同一对也不能既固定又排除。空规则数组等价于无约束求解。
 
 ## 验证与许可
 
 [独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐条核对 578,305 条候选和 1,156,610 个单边条件。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
 
-采用 [MIT](LICENSE) 许可。OpenAI Codex 深度参与了接口设计、代码、测试和文档编写。数学参考与原创说明见 [Proposal.md](Proposal.md)。
+采用 [MIT](LICENSE) 许可。OpenAI Codex 深度参与了接口设计、代码、测试和文档编写。[Proposal.md](Proposal.md) 保留为 AI 辅助设计资料。数学参考与算法说明见[原理与验收](docs/verification.md)。

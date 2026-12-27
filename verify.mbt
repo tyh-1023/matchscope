@@ -16,19 +16,23 @@ fn membership(ids : Array[Int32], n : Int32) -> Array[Bool]? {
 /// unconstrained problem. Rejects duplicate vertices and out-of-range IDs.
 /// Complexity is O(V + E) time and O(V) temporary space.
 pub fn Graph::verify(self : Graph, proof : Proof, rule? : Constraint) -> Bool {
-  let (u, v, required) = match rule {
-    None => (-1, -1, false)
-    Some(decision) => {
-      let (u, v, required) = decision.parts()
-      if !self.has_edge(u, v) {
-        return false
-      }
-      (u, v, required)
-    }
+  match rule {
+    None => self.verify_all(proof, [])
+    Some(decision) => self.verify_all(proof, [decision])
   }
-  let used_l = Array::make(self.left, false)
+}
+
+///|
+/// Verify simultaneous decisions directly against the original candidates.
+/// Invalid rules fail verification. This does not solve a matching problem.
+pub fn Graph::verify_all(
+  self : Graph,
+  proof : Proof,
+  rules : ArrayView[Constraint],
+) -> Bool {
+  guard self.decisions(rules) is Ok(d) else { return false }
+  let partner = Array::make(self.left, -1)
   let used_r = Array::make(self.right, false)
-  let mut chosen = false
   for pair in proof.matching {
     let (a, b) = pair
     // Each valid left ID occurs at most once. The sum of all inspected
@@ -37,38 +41,43 @@ pub fn Graph::verify(self : Graph, proof : Proof, rule? : Constraint) -> Bool {
       a >= self.left ||
       b < 0 ||
       b >= self.right ||
-      used_l[a] ||
+      partner[a] >= 0 ||
       used_r[b] ||
       !self.rows[a].contains(b) {
       return false
     }
-    used_l[a] = true
+    partner[a] = b
     used_r[b] = true
-    if a == u && b == v {
-      chosen = true
-    }
   }
-  if chosen != required {
-    return false
+  for rule in rules {
+    let (u, v, required) = rule.parts()
+    if (partner[u] == v) != required {
+      return false
+    }
   }
   let cover = proof.cover
   guard membership(cover.left, self.left) is Some(left) else { return false }
   guard membership(cover.right, self.right) is Some(right) else { return false }
-  if required && (left[u] || right[v]) {
-    return false
+  for u in cover.left {
+    if d.left[u] >= 0 {
+      return false
+    }
   }
-  let bound = cover.left.length() +
-    cover.right.length() +
-    (if required { 1 } else { 0 })
+  for v in cover.right {
+    if d.right[v] >= 0 {
+      return false
+    }
+  }
+  let bound = cover.left.length() + cover.right.length() + d.count
   if proof.matching.length() != bound {
     return false
   }
   for a in 0..<self.left {
-    if left[a] || (required && a == u) {
+    if left[a] || d.left[a] >= 0 {
       continue
     }
-    for b in self.rows[a] {
-      if right[b] || (required && b == v) || (a == u && b == v) {
+    for col, b in self.rows[a] {
+      if right[b] || d.right[b] >= 0 || d.blocked(a, col) {
         continue
       }
       return false

@@ -29,8 +29,10 @@ pub struct Graph {
   // private fields
 }
 pub fn Graph::analyze(Self) -> Report
+pub fn Graph::constrain_all(Self, ArrayView[Constraint]) -> Result[Proof, RuleError]
 pub fn Graph::maximum(Self) -> Array[(Int32, Int32)]
 pub fn Graph::verify(Self, Proof, rule? : Constraint) -> Bool
+pub fn Graph::verify_all(Self, Proof, ArrayView[Constraint]) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum InputError {
@@ -57,6 +59,12 @@ pub fn Report::matching(Self) -> Array[(Int32, Int32)]
 pub fn Report::minimum_cover(Self) -> Cover
 pub fn Report::proof(Self) -> Proof
 pub fn Report::right_shortage(Self) -> Shortage?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RuleError {
+  UnknownCandidate(Int32, Int32, Int32)
+  ConflictingRules(Int32, Int32)
+}
 
 #derive(Eq, @debug.Debug)
 pub struct Shortage {

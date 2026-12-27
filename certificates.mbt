@@ -35,10 +35,14 @@ fn select_ids(
 ///|
 /// A minimum vertex cover. Its cardinality equals the reported matching size.
 pub fn Report::minimum_cover(self : Report) -> Cover {
-  let g = self.g
+  self.g.cover_from(self.from_source)
+}
+
+///|
+fn Graph::cover_from(self : Graph, reachable : Array[Int32]) -> Cover {
   {
-    left: select_ids(self.from_source, 0, g.left, false),
-    right: select_ids(self.from_source, g.left, g.right, true),
+    left: select_ids(reachable, 0, self.left, false),
+    right: select_ids(reachable, self.left, self.right, true),
   }
 }
 
