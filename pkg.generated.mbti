@@ -1,0 +1,29 @@
+// Generated file, DON'T EDIT IT
+package "tyh-1023/matchscope"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn graph(Int32, Int32, ArrayView[(Int32, Int32)]) -> Result[Graph, InputError]
+
+// Errors
+
+// Types and methods
+pub struct Graph {
+  left : Int32
+  right : Int32
+  // private fields
+}
+pub fn Graph::maximum(Self) -> Array[(Int32, Int32)]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum InputError {
+  InvalidSize(Int32, Int32)
+  InvalidEdge(Int32, Int32, Int32)
+}
+
+// Type aliases
+
+// Traits
