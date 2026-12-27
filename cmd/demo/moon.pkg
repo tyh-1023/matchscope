@@ -1,0 +1,5 @@
+import {
+  "tyh-1023/matchscope",
+}
+
+pkgtype(kind: "executable")

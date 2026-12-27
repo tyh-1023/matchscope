@@ -1,10 +1,21 @@
 # MatchScope
 
-零第三方依赖的 MoonBit 二分匹配库。面向需要解释一对一分配结果的应用。详见 [项目提案](Proposal.md)。
+[![CI](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml/badge.svg)](https://github.com/tyh-1023/matchscope/actions/workflows/ci.yml) · [MIT](LICENSE) · [中文原理与验收](docs/verification.md) · [项目提案](Proposal.md)
 
-当前实现已支持校验输入并找出一组包含最多配对的方案。全局歧义诊断、替代证据和 Mooncakes 发布仍在进行中。
+**同样能配成两对，哪一对换不得？** MatchScope 用 MoonBit 分析所有最大基数二分匹配。只求解一次，就能区分必选、可替换、会损失配对数的候选，并按需生成另一份完整方案。仅使用 MoonBit 标准库。
 
-## 本地运行
+例如两项 GPU 任务都只能用 A 机器，普通任务可以用 A 或 B。最多同时跑两项。
+
+| 候选 | 状态 | 原因 |
+|---|---|---|
+| GPU 甲 → A | `Flexible` | 可以换成 GPU 乙 |
+| GPU 乙 → A | `Flexible` | 可以换成 GPU 甲 |
+| 普通任务 → A | `Forbidden` | 一旦占用 A，两项 GPU 任务都无法运行 |
+| 普通任务 → B | `Forced` | 每个能运行两项任务的方案都要用这一对 |
+
+单条边的判断针对整张图。`Flexible` 之间仍可能互斥。若业务要求权重、优先级、多对一，或需要核实交易事实，请在调用方另行处理。
+
+## 一分钟运行
 
 先[安装 MoonBit](https://www.moonbitlang.com/download)，再执行
 
@@ -13,18 +24,60 @@ git clone https://github.com/tyh-1023/matchscope.git
 cd matchscope
 moon check --deny-warn
 moon build
+moon run cmd/demo
 moon test
 ```
 
-[首个测试](matching_test.mbt)模拟两项任务和两台机器。任务 1 只能用机器 0，任务 0 需要让出机器 0，才能同时运行两项任务。
+[示例程序](cmd/demo/main.mbt)依次演示同额回单、CI 排队、档案校对。所有名称和候选均为示例数据。
 
-```mbt
-let g = @matchscope.graph(2, 2, [(0, 0), (0, 1), (1, 0)]).unwrap()
-assert_eq(g.maximum(), [(0, 1), (1, 0)])
+## 在自己的模块里使用
+
+目前可以从上面的源码运行。发布到 Mooncakes 后，在调用方模块执行 `moon add tyh-1023/matchscope`，然后在调用方的 `moon.pkg` 添加
+
+```moonbit
+import {
+  "tyh-1023/matchscope",
+}
 ```
 
-两侧下标均从 0 开始，重复候选会合并。示例只对已知有效的常量输入使用 `unwrap()`。应用接收外部输入时应处理 `Err`。
+下面的代码可放入调用方的测试文件，再执行 `moon test`。
 
-## 许可与开发
+```moonbit
+test "runner bottleneck" {
+  let input = [(0, 0), (1, 0), (2, 0), (2, 1)]
+  let graph = @matchscope.graph(3, 2, input).unwrap()
+  let report = graph.analyze()
+  assert_eq(report.size, 2)
+  assert_eq(report.matching(), [(0, 0), (2, 1)])
+  assert_true(report.classify(2, 1) is Some(Forced))
+  assert_true(report.classify(2, 0) is Some(Forbidden))
+  assert_eq(report.alternative(1, 0), Some([(1, 0), (2, 1)]))
+  let gap = report.left_shortage().unwrap()
+  assert_eq(gap.demand, [0, 1])
+  assert_eq(gap.neighbors, [0])
+  assert_eq(gap.deficit, 1)
+}
+```
 
-[MIT](LICENSE) · OpenAI Codex 参与接口设计、实现、测试与文档编写。
+两侧编号分别从 0 开始。重复候选会合并，输入顺序不影响输出。上例只对已知合法的常量使用 `unwrap()`。外部输入应先匹配 `Ok(graph)` 或 `Err(error)`。错误 `InvalidEdge(index, u, v)` 保留原始数组中首条非法候选的位置。`InvalidSize(left, right)` 表示数量为负或连同辅助节点超出 Int32 范围。大图会按声明的顶点数分配内存，应用应根据可用内存限制外部输入规模。
+
+## 接口
+
+| 调用 | 结果 |
+|---|---|
+| `graph.maximum()` | 仅需要一份最大匹配时使用 |
+| `graph.analyze()` | 生成含最大匹配、歧义索引和缺口证据的报告 |
+| `report.size`、`report.matching()` | 最大配对数及参考方案 |
+| `report.edges()` | 按左右编号排序的去重三元组 `(u, v, status)` |
+| `report.classify(u, v)` | 候选状态。越界或输入中不存在该边时为 `None` |
+| `report.alternative(u, v)` | 仅对可替换边返回与参考方案相比该边选中状态相反的等量匹配 |
+| `report.minimum_cover()` | 覆盖每条候选边的一组顶点，数量等于最大配对数 |
+| `report.left_shortage()`、`report.right_shortage()` | 指定侧有缺口时返回需求集合、对侧完整邻域和确切缺口，否则为 `None` |
+
+每个数组结果都是独立副本。修改返回值不会改变报告。详细签名见 [pkg.generated.mbti](pkg.generated.mbti)。
+
+## 验证与许可
+
+[独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐条核对 578,305 条候选。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
+
+采用 [MIT](LICENSE) 许可。OpenAI Codex 深度参与了接口设计、代码、测试和文档编写。数学参考与原创说明见 [Proposal.md](Proposal.md)。
