@@ -103,7 +103,17 @@ fn Report::exchange(
 ) -> Array[(Int32, Int32)] {
   let right = self.g.left + v
   let (tail, head) = if self.m.l[u] == v { (right, u) } else { (u, right) }
-  // The candidate arc and a simple path back form one residual cycle.
+  self.flip_cycle(tail, head)
+}
+
+///|
+/// The supplied arc may belong to a candidate, the source or the sink.
+/// Its endpoints must share a component, so a simple return path exists.
+fn Report::flip_cycle(
+  self : Report,
+  tail : Int32,
+  head : Int32,
+) -> Array[(Int32, Int32)] {
   let parent = predecessors(self.arcs, head, stop=tail)
   let next = self.m.l.copy()
   let source = self.g.left + self.g.right

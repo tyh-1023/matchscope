@@ -33,11 +33,26 @@ pub fn Graph::constrain_all(Self, ArrayView[Constraint]) -> Result[Proof, RuleEr
 pub fn Graph::maximum(Self) -> Array[(Int32, Int32)]
 pub fn Graph::verify(Self, Proof, rule? : Constraint) -> Bool
 pub fn Graph::verify_all(Self, Proof, ArrayView[Constraint]) -> Bool
+pub fn Graph::verify_participation(Self, ParticipationProof, Vertex) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum InputError {
   InvalidSize(Int32, Int32)
   InvalidEdge(Int32, Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Participation {
+  AlwaysMatched
+  SometimesMatched
+  NeverMatched
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ParticipationProof {
+  status : Participation
+  optimum : Proof
+  alternative : Array[(Int32, Int32)]?
 }
 
 #derive(Eq, @debug.Debug)
@@ -57,6 +72,8 @@ pub fn Report::edges(Self) -> Array[(Int32, Int32, Status)]
 pub fn Report::left_shortage(Self) -> Shortage?
 pub fn Report::matching(Self) -> Array[(Int32, Int32)]
 pub fn Report::minimum_cover(Self) -> Cover
+pub fn Report::participation(Self, Vertex) -> Participation?
+pub fn Report::participation_proof(Self, Vertex) -> ParticipationProof?
 pub fn Report::proof(Self) -> Proof
 pub fn Report::right_shortage(Self) -> Shortage?
 
@@ -78,6 +95,12 @@ pub(all) enum Status {
   Forced
   Flexible
   Forbidden
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Vertex {
+  Left(Int32)
+  Right(Int32)
 }
 
 // Type aliases

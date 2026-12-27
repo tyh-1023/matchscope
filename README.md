@@ -52,6 +52,11 @@ test "runner bottleneck" {
   assert_true(report.classify(2, 1) is Some(Forced))
   assert_true(report.classify(2, 0) is Some(Forbidden))
   assert_eq(report.alternative(1, 0), Some([(1, 0), (2, 1)]))
+  assert_true(report.participation(Right(0)) is Some(AlwaysMatched))
+  let turn = report.participation_proof(Left(0)).unwrap()
+  assert_true(turn.status is SometimesMatched)
+  assert_eq(turn.alternative, Some([(1, 0), (2, 1)]))
+  assert_true(graph.verify_participation(turn, Left(0)))
   let gap = report.left_shortage().unwrap()
   assert_eq(gap.demand, [0, 1])
   assert_eq(gap.neighbors, [0])
@@ -79,6 +84,9 @@ test "runner bottleneck" {
 | `report.edges()` | 按左右编号排序的去重三元组 `(u, v, status)` |
 | `report.classify(u, v)` | 候选状态。越界或输入中不存在该边时为 `None` |
 | `report.alternative(u, v)` | 仅对可替换边返回与参考方案相比该边选中状态相反的等量匹配 |
+| `report.participation(Left(u))` | 顶点在全部最优方案中的参与状态。查询右侧时传 `Right(v)`，越界时返回 `None` |
+| `report.participation_proof(vertex)` | 返回顶点参与状态及可核验的证据。可以轮空时另附一份参与情况相反的方案 |
+| `graph.verify_participation(proof, vertex)` | 用原候选、点覆盖和匹配核验顶点状态 |
 | `report.minimum_cover()` | 覆盖每条候选边的一组顶点，数量等于最大配对数 |
 | `report.left_shortage()`、`report.right_shortage()` | 指定侧有缺口时返回需求集合、对侧完整邻域和确切缺口，否则为 `None` |
 | `report.proof()` | 参考匹配和等大的点覆盖，可传给 `graph.verify(proof)` |
@@ -90,6 +98,12 @@ test "runner bottleneck" {
 
 每个数组结果都是独立副本。修改返回值不会改变报告。详细签名见 [pkg.generated.mbti](pkg.generated.mbti)。
 
+### 谁一定能配上
+
+两项 GPU 任务都能在某份最大匹配中运行，也都可能轮空，状态为 `SometimesMatched`。GPU 机器在每份最大匹配中都会被使用，状态为 `AlwaysMatched`，即使它没有固定的任务。若另有一台机器没有任何任务可运行，它的状态就是 `NeverMatched`。这里的结论逐个顶点成立，两项 GPU 任务无法同时运行。
+
+顶点证据中的 `optimum` 给出参考方案和一份点覆盖。对于恒匹配的顶点，覆盖中一定包含它。只有可以轮空时 `alternative` 才含有另一份匹配。这两份匹配中恰有一份使用了目标顶点。
+
 ### 如果必须打破原方案
 
 例子中的普通任务若一定要用 GPU 机器，最多只能配成一对。`constrain(Require(2, 0))` 会给出这一对及其最优性证据。固定这一对后，去掉已占用的任务和机器，剩下的图没有任何候选边，因此空点覆盖就证明不能再多配一对。`verify` 只用原始候选和给定规则核对证据，不运行最大匹配算法。
@@ -100,6 +114,6 @@ test "runner bottleneck" {
 
 ## 验证与许可
 
-[独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐条核对 578,305 条候选和 1,156,610 个单边条件。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
+[独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐项核对 588,752 个顶点、578,305 条候选和 1,156,610 个单边条件。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
 
 采用 [MIT](LICENSE) 许可。OpenAI Codex 深度参与了接口设计、代码、测试和文档编写。[Proposal.md](Proposal.md) 保留为 AI 辅助设计资料。数学参考与算法说明见[原理与验收](docs/verification.md)。
