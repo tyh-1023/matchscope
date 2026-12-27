@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "ok": true,
+  "baseline": {
+    "size": 3,
+    "matching": [["签名甲", "签名机"], ["静态检查", "构建机一"], ["文档", "文档机"]],
+    "cover": {"left": ["静态检查", "文档"], "right": ["签名机"]},
+    "edges": [
+      {"left": "签名甲", "right": "签名机", "status": "flexible"},
+      {"left": "签名乙", "right": "签名机", "status": "flexible"},
+      {"left": "静态检查", "right": "签名机", "status": "forbidden"},
+      {"left": "静态检查", "right": "构建机一", "status": "flexible"},
+      {"left": "静态检查", "right": "构建机二", "status": "flexible"},
+      {"left": "文档", "right": "文档机", "status": "forced"}
+    ],
+    "participation": {
+      "left": [
+        {"name": "签名甲", "status": "sometimes"},
+        {"name": "签名乙", "status": "sometimes"},
+        {"name": "静态检查", "status": "always"},
+        {"name": "文档", "status": "always"}
+      ],
+      "right": [
+        {"name": "签名机", "status": "always"},
+        {"name": "构建机一", "status": "sometimes"},
+        {"name": "构建机二", "status": "sometimes"},
+        {"name": "文档机", "status": "always"}
+      ]
+    },
+    "shortages": {
+      "left": {"demand": ["签名甲", "签名乙"], "neighbors": ["签名机"], "deficit": 1},
+      "right": {"demand": ["构建机一", "构建机二"], "neighbors": ["静态检查"], "deficit": 1}
+    },
+    "repairs": {"left": ["签名甲", "签名乙"], "right": ["构建机一", "构建机二"], "count": 4}
+  },
+  "constrained": {
+    "size": 2,
+    "loss": 1,
+    "matching": [["签名乙", "签名机"], ["文档", "文档机"]],
+    "remaining_cover": {"left": ["文档"], "right": []}
+  },
+  "repair": {
+    "added": ["签名甲", "构建机一"],
+    "size": 4,
+    "gain": 1,
+    "matching": [
+      ["签名甲", "构建机一"],
+      ["签名乙", "签名机"],
+      ["静态检查", "构建机二"],
+      ["文档", "文档机"]
+    ],
+    "cover": {"left": ["签名甲", "静态检查", "文档"], "right": ["签名机"]}
+  }
+}

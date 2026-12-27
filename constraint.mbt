@@ -8,7 +8,7 @@ pub(all) enum Constraint {
 
 ///|
 /// The matching always includes all assigned pairs. A cover certifies
-/// optimality on the remaining graph after the given decision is applied.
+/// optimality on the remaining graph after all given decisions are applied.
 /// For Require(u, v), remove both reserved endpoints before covering.
 /// For Exclude(u, v), remove just that edge.
 #derive(Eq, Debug)

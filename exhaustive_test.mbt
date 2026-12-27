@@ -137,6 +137,13 @@ fn check_graph(
   assert_true(best.contains(reference))
   assert_eq(a.size, best[0].popcnt())
   assert_eq(a.matching(), g.maximum())
+  check_repairs(g, a, mask, all)
+  for u in 0..<l {
+    check_participation(g, a, Left(u), best, reference)
+  }
+  for v in 0..<r {
+    check_participation(g, a, Right(v), best, reference)
+  }
   let listed = a.edges()
   assert_eq(listed.length(), input.length())
   let cover = a.minimum_cover()
@@ -219,6 +226,8 @@ fn check_graph(
 test "all 74963 bipartite graphs with up to four vertices per side" {
   let mut checked = 0
   let mut candidates = 0
+  let mut vertices = 0
+  let mut missing = 0
   for l in 0..<=4 {
     for r in 0..<=4 {
       let all = complete_matchings(l, r)
@@ -229,9 +238,13 @@ test "all 74963 bipartite graphs with up to four vertices per side" {
         check_graph(l, r, mask, all)
         checked += 1
         candidates += mask.popcnt()
+        vertices += l + r
+        missing += l * r - mask.popcnt()
       }
     }
   }
   assert_eq(checked, 74963)
   assert_eq(candidates, 578305)
+  assert_eq(vertices, 588752)
+  assert_eq(missing, 578305)
 }
