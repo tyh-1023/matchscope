@@ -1,7 +1,7 @@
 ///|
 /// Vertex IDs on the two sides. Every candidate touches the cover.
 #derive(Eq, Debug)
-pub struct Cover {
+pub(all) struct Cover {
   left : Array[Int32]
   right : Array[Int32]
 }

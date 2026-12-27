@@ -25,9 +25,8 @@ fn run_case(
   input : Array[(Int32, Int32)],
 ) -> Unit {
   println("【\{title}】")
-  let a = @matchscope.graph(left.length(), right.length(), input)
-    .unwrap()
-    .analyze()
+  let graph = @matchscope.graph(left.length(), right.length(), input).unwrap()
+  let a = graph.analyze()
   println(
     "最多 \{a.size} 对。参考方案  \{plan(a.matching(),left,right)}",
   )
@@ -44,6 +43,13 @@ fn run_case(
       let other = a.alternative(u, v).unwrap()
       println("  换一种配法  \{plan(other,left,right)}")
       shown = true
+    }
+    if status == Forbidden {
+      let p = a.constrain(Require(u, v)).unwrap()
+      let ok = graph.verify(p, rule=Require(u, v))
+      println(
+        "  若坚持此配对，最多 \{p.matching.length()} 对。证据核验通过  \{ok}",
+      )
     }
   }
   if a.left_shortage() is Some(w) {

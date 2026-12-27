@@ -12,7 +12,13 @@ pub fn graph(Int32, Int32, ArrayView[(Int32, Int32)]) -> Result[Graph, InputErro
 
 // Types and methods
 #derive(Eq, @debug.Debug)
-pub struct Cover {
+pub(all) enum Constraint {
+  Require(Int32, Int32)
+  Exclude(Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Cover {
   left : Array[Int32]
   right : Array[Int32]
 }
@@ -24,11 +30,18 @@ pub struct Graph {
 }
 pub fn Graph::analyze(Self) -> Report
 pub fn Graph::maximum(Self) -> Array[(Int32, Int32)]
+pub fn Graph::verify(Self, Proof, rule? : Constraint) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum InputError {
   InvalidSize(Int32, Int32)
   InvalidEdge(Int32, Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Proof {
+  matching : Array[(Int32, Int32)]
+  cover : Cover
 }
 
 pub struct Report {
@@ -37,10 +50,12 @@ pub struct Report {
 }
 pub fn Report::alternative(Self, Int32, Int32) -> Array[(Int32, Int32)]?
 pub fn Report::classify(Self, Int32, Int32) -> Status?
+pub fn Report::constrain(Self, Constraint) -> Proof?
 pub fn Report::edges(Self) -> Array[(Int32, Int32, Status)]
 pub fn Report::left_shortage(Self) -> Shortage?
 pub fn Report::matching(Self) -> Array[(Int32, Int32)]
 pub fn Report::minimum_cover(Self) -> Cover
+pub fn Report::proof(Self) -> Proof
 pub fn Report::right_shortage(Self) -> Shortage?
 
 #derive(Eq, @debug.Debug)

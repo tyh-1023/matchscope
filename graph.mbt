@@ -50,3 +50,8 @@ pub fn graph(
   }
   Ok({ left, right, rows, })
 }
+
+///|
+fn Graph::has_edge(self : Graph, u : Int32, v : Int32) -> Bool {
+  u >= 0 && u < self.left && self.rows[u].binary_search(v) is Ok(_)
+}

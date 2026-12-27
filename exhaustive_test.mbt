@@ -132,6 +132,7 @@ fn check_graph(
   }
   let g = @matchscope.graph(l, r, input).unwrap()
   let a = g.analyze()
+  assert_true(g.verify(a.proof()))
   let reference = matching_mask(a.matching(), l, r)
   assert_true(best.contains(reference))
   assert_eq(a.size, best[0].popcnt())
@@ -156,6 +157,50 @@ fn check_graph(
     }
     assert_eq(status, expected)
     assert_eq(a.classify(u, v), Some(expected))
+    let mut with_edge = -1
+    let mut without_edge = -1
+    for choice in all {
+      if (choice & mask) != choice {
+        continue
+      }
+      if (choice & bit) != 0 {
+        if choice.popcnt() > with_edge {
+          with_edge = choice.popcnt()
+        }
+      } else if choice.popcnt() > without_edge {
+        without_edge = choice.popcnt()
+      }
+    }
+    for required in [true, false] {
+      let rule : @matchscope.Constraint = if required {
+        Require(u, v)
+      } else {
+        Exclude(u, v)
+      }
+      let p = a.constrain(rule).unwrap()
+      assert_true(g.verify(p, rule~))
+      let solution = matching_mask(p.matching, l, r)
+      assert_true(all.contains(solution))
+      assert_eq(solution & mask, solution)
+      assert_eq((solution & bit) != 0, required)
+      assert_eq(
+        solution.popcnt(),
+        if required {
+          with_edge
+        } else {
+          without_edge
+        },
+      )
+      check_ids(p.cover.left, l)
+      check_ids(p.cover.right, r)
+      for edge in input {
+        let (x, y) = edge
+        if (required && (x == u || y == v)) || (!required && edge == (u, v)) {
+          continue
+        }
+        assert_true(p.cover.left.contains(x) || p.cover.right.contains(y))
+      }
+    }
     match a.alternative(u, v) {
       None => assert_true(expected != Flexible)
       Some(pairs) => {
