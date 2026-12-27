@@ -37,10 +37,10 @@ moon test
 ```moonbit
 import {
   "tyh-1023/matchscope",
-}
+} for "test"
 ```
 
-下面的代码可放入调用方的测试文件，再执行 `moon test`。
+下面的代码可放入调用方的 `runner_test.mbt`，再执行 `moon test`。若在非测试代码中调用，请删去导入声明末尾的 `for "test"`。
 
 ```moonbit
 test "runner bottleneck" {
@@ -56,6 +56,10 @@ test "runner bottleneck" {
   assert_eq(gap.demand, [0, 1])
   assert_eq(gap.neighbors, [0])
   assert_eq(gap.deficit, 1)
+  assert_true(graph.verify(report.proof()))
+  let cost = report.constrain(Require(2, 0)).unwrap()
+  assert_eq(cost.matching, [(2, 0)])
+  assert_true(graph.verify(cost, rule=Require(2, 0)))
 }
 ```
 
@@ -73,11 +77,21 @@ test "runner bottleneck" {
 | `report.alternative(u, v)` | 仅对可替换边返回与参考方案相比该边选中状态相反的等量匹配 |
 | `report.minimum_cover()` | 覆盖每条候选边的一组顶点，数量等于最大配对数 |
 | `report.left_shortage()`、`report.right_shortage()` | 指定侧有缺口时返回需求集合、对侧完整邻域和确切缺口，否则为 `None` |
+| `report.proof()` | 参考匹配和等大的点覆盖，可传给 `graph.verify(proof)` |
+| `report.constrain(Require(u, v))` | 必须选中此候选时的一份最优匹配与余图点覆盖。候选不存在时返回 `None` |
+| `report.constrain(Exclude(u, v))` | 必须排除此候选时的一份最优匹配与余图点覆盖。候选不存在时返回 `None` |
+| `graph.verify(proof, rule=Require(u, v))` | 独立核对可行性与上界。排除候选时相应传入 `Exclude(u, v)` |
 
 每个数组结果都是独立副本。修改返回值不会改变报告。详细签名见 [pkg.generated.mbti](pkg.generated.mbti)。
 
+### 如果必须打破原方案
+
+例子中的普通任务若一定要用 GPU 机器，最多只能配成一对。`constrain(Require(2, 0))` 会给出这一对及其最优性证据。固定这一对后，去掉已占用的任务和机器，剩下的图没有任何候选边，因此空点覆盖就证明不能再多配一对。`verify` 只用原始候选和给定规则核对证据，不运行最大匹配算法。
+
+每次查询只应用一个条件。若要同时固定多个互不冲突的配对，应先从候选图中移除它们的端点，再分析其余部分。
+
 ## 验证与许可
 
-[独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐条核对 578,305 条候选。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
+[独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐条核对 578,305 条候选和 1,156,610 个单边条件。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
 
 采用 [MIT](LICENSE) 许可。OpenAI Codex 深度参与了接口设计、代码、测试和文档编写。数学参考与原创说明见 [Proposal.md](Proposal.md)。

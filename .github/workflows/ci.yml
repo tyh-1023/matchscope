@@ -34,3 +34,20 @@ jobs:
           moon fmt --check
           moon info
           git diff --exit-code
+      - name: Use the packaged README from an independent client
+        run: |
+          moon package --list
+          work="$(mktemp -d)"
+          mkdir -p "$work/archive" "$work/consumer"
+          unzip -q _build/publish/*.zip -d "$work/archive"
+          cd "$work"
+          module="$(awk -F '"' '/^name =/ {print $2}' archive/moon.mod)"
+          version="$(awk -F '"' '/^version =/ {print $2}' archive/moon.mod)"
+          printf 'name = "local/smoke"\nimport { "%s@%s" }\n' "$module" "$version" > consumer/moon.mod
+          awk '/^```moonbit/ {n++; active=1; next} /^```$/ {active=0} active && n==1' archive/README.md > consumer/moon.pkg
+          awk '/^```moonbit/ {n++; active=1; next} /^```$/ {active=0} active && n==2' archive/README.md > consumer/runner_test.mbt
+          test -s consumer/moon.pkg
+          test -s consumer/runner_test.mbt
+          moon work init archive consumer
+          moon check --deny-warn
+          moon test consumer
