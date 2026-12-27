@@ -11,17 +11,50 @@ pub fn graph(Int32, Int32, ArrayView[(Int32, Int32)]) -> Result[Graph, InputErro
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Cover {
+  left : Array[Int32]
+  right : Array[Int32]
+}
+
 pub struct Graph {
   left : Int32
   right : Int32
   // private fields
 }
+pub fn Graph::analyze(Self) -> Report
 pub fn Graph::maximum(Self) -> Array[(Int32, Int32)]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum InputError {
   InvalidSize(Int32, Int32)
   InvalidEdge(Int32, Int32, Int32)
+}
+
+pub struct Report {
+  size : Int32
+  // private fields
+}
+pub fn Report::alternative(Self, Int32, Int32) -> Array[(Int32, Int32)]?
+pub fn Report::classify(Self, Int32, Int32) -> Status?
+pub fn Report::edges(Self) -> Array[(Int32, Int32, Status)]
+pub fn Report::left_shortage(Self) -> Shortage?
+pub fn Report::matching(Self) -> Array[(Int32, Int32)]
+pub fn Report::minimum_cover(Self) -> Cover
+pub fn Report::right_shortage(Self) -> Shortage?
+
+#derive(Eq, @debug.Debug)
+pub struct Shortage {
+  demand : Array[Int32]
+  neighbors : Array[Int32]
+  deficit : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Status {
+  Forced
+  Flexible
+  Forbidden
 }
 
 // Type aliases
