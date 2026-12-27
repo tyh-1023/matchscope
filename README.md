@@ -70,6 +70,19 @@ test "runner bottleneck" {
   assert_eq(batch.matching, [(1, 0)])
   assert_true(graph.verify_all(batch, rules))
 }
+
+test "enable one more runner" {
+  let g = @matchscope.graph(3, 3, [(0, 0), (1, 0), (2, 1), (2, 2)]).unwrap()
+  let a = g.analyze()
+  assert_eq(a.size, 2)
+  let options = a.repair_options()
+  assert_eq(options.left, [0, 1])
+  assert_eq(options.right, [1, 2])
+  assert_eq(options.count, 4L)
+  let plan = a.repair(0, 1).unwrap()
+  assert_eq(plan.matching, [(0, 1), (1, 0), (2, 2)])
+  assert_true(g.verify_repair(plan))
+}
 ```
 
 两侧编号分别从 0 开始。重复候选会合并，输入顺序不影响输出。上例只对已知合法的常量使用 `unwrap()`。外部输入应先匹配 `Ok(graph)` 或 `Err(error)`。错误 `InvalidEdge(index, u, v)` 保留原始数组中首条非法候选的位置。`InvalidSize(left, right)` 表示数量为负或连同辅助节点超出 Int32 范围。大图会按声明的顶点数分配内存，应用应根据可用内存限制外部输入规模。
@@ -87,6 +100,10 @@ test "runner bottleneck" {
 | `report.participation(Left(u))` | 顶点在全部最优方案中的参与状态。查询右侧时传 `Right(v)`，越界时返回 `None` |
 | `report.participation_proof(vertex)` | 返回顶点参与状态及可核验的证据。可以轮空时另附一份参与情况相反的方案 |
 | `graph.verify_participation(proof, vertex)` | 用原候选、点覆盖和匹配核验顶点状态 |
+| `report.repair_options()` | 所有能多配一对的单条新增候选，表示为两组端点及 `Int64` 组合数 |
+| `report.can_repair(u, v)` | 单独新增该候选能否多配一对。候选已存在、越界或无收益时都返回 `false` |
+| `report.repair(u, v)` | 能多配一对时返回新增候选、增广后的匹配和原图点覆盖，否则返回 `None` |
+| `graph.verify_repair(plan)` | 按原图核验修复方案，确认只需增加这条候选即可多配一对 |
 | `report.minimum_cover()` | 覆盖每条候选边的一组顶点，数量等于最大配对数 |
 | `report.left_shortage()`、`report.right_shortage()` | 指定侧有缺口时返回需求集合、对侧完整邻域和确切缺口，否则为 `None` |
 | `report.proof()` | 参考匹配和等大的点覆盖，可传给 `graph.verify(proof)` |
@@ -104,6 +121,12 @@ test "runner bottleneck" {
 
 顶点证据中的 `optimum` 给出参考方案和一份点覆盖。对于恒匹配的顶点，覆盖中一定包含它。只有可以轮空时 `alternative` 才含有另一份匹配。这两份匹配中恰有一份使用了目标顶点。
 
+### 只改一项兼容配置，怎样多跑一个任务
+
+第二段测试中，任务 0 和 1 争用机器 0，任务 2 可以用机器 1 或 2。要多跑一个任务，可以从 `options.left` 任选一项任务，再从 `options.right` 任选一台机器，增加这项兼容关系。两组编号的笛卡尔积就是全部有效选择，四种方案中只需落实一种。
+
+即使目标任务和机器在原方案中都已配上，也可以让其他任务改用空出来的机器。上例给出了一份可行的改配方案。调用不会修改原图，能否实际开放某项兼容关系仍需由业务方判断。若任一侧已全部配上，则两个端点数组都为空，`count` 为零。
+
 ### 如果必须打破原方案
 
 例子中的普通任务若一定要用 GPU 机器，最多只能配成一对。`constrain(Require(2, 0))` 会给出这一对及其最优性证据。固定这一对后，去掉已占用的任务和机器，剩下的图没有任何候选边，因此空点覆盖就证明不能再多配一对。`verify` 只用原始候选和给定规则核对证据，不运行最大匹配算法。
@@ -114,6 +137,6 @@ test "runner bottleneck" {
 
 ## 验证与许可
 
-[独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐项核对 588,752 个顶点、578,305 条候选和 1,156,610 个单边条件。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
+[独立穷举测试](exhaustive_test.mbt)覆盖两侧各 0 至 4 个顶点的全部 74,963 张图，逐项核对 588,752 个顶点、578,305 条候选、578,305 个缺边位置和 1,156,610 个单边条件。另有 [20,000 步深链测试](robustness_test.mbt)和 [可复现基准](analysis_bench_test.mbt)。算法、复杂度、如何手工复核以及局限见 [原理与验收](docs/verification.md)。
 
 采用 [MIT](LICENSE) 许可。OpenAI Codex 深度参与了接口设计、代码、测试和文档编写。[Proposal.md](Proposal.md) 保留为 AI 辅助设计资料。数学参考与算法说明见[原理与验收](docs/verification.md)。

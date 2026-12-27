@@ -34,6 +34,7 @@ pub fn Graph::maximum(Self) -> Array[(Int32, Int32)]
 pub fn Graph::verify(Self, Proof, rule? : Constraint) -> Bool
 pub fn Graph::verify_all(Self, Proof, ArrayView[Constraint]) -> Bool
 pub fn Graph::verify_participation(Self, ParticipationProof, Vertex) -> Bool
+pub fn Graph::verify_repair(Self, Repair) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) enum InputError {
@@ -61,11 +62,26 @@ pub(all) struct Proof {
   cover : Cover
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Repair {
+  added : (Int32, Int32)
+  matching : Array[(Int32, Int32)]
+  original_cover : Cover
+}
+
+#derive(Eq, @debug.Debug)
+pub struct RepairOptions {
+  left : Array[Int32]
+  right : Array[Int32]
+  count : Int64
+}
+
 pub struct Report {
   size : Int32
   // private fields
 }
 pub fn Report::alternative(Self, Int32, Int32) -> Array[(Int32, Int32)]?
+pub fn Report::can_repair(Self, Int32, Int32) -> Bool
 pub fn Report::classify(Self, Int32, Int32) -> Status?
 pub fn Report::constrain(Self, Constraint) -> Proof?
 pub fn Report::edges(Self) -> Array[(Int32, Int32, Status)]
@@ -75,6 +91,8 @@ pub fn Report::minimum_cover(Self) -> Cover
 pub fn Report::participation(Self, Vertex) -> Participation?
 pub fn Report::participation_proof(Self, Vertex) -> ParticipationProof?
 pub fn Report::proof(Self) -> Proof
+pub fn Report::repair(Self, Int32, Int32) -> Repair?
+pub fn Report::repair_options(Self) -> RepairOptions
 pub fn Report::right_shortage(Self) -> Shortage?
 
 #derive(Eq, @debug.Debug)
