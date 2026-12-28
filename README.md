@@ -45,7 +45,7 @@ CLI 只读输入，在标准输出写一份 JSON。成功时退出码为 0，输
 
 ## 在自己的模块里使用
 
-目前可以从上面的源码运行。发布到 Mooncakes 后，在调用方模块执行 `moon add tyh-1023/matchscope`，然后在调用方的 `moon.pkg` 添加
+从源码运行可使用上面的命令。使用 Mooncakes 发行包时，在调用方模块执行 `moon add tyh-1023/matchscope`，然后在调用方的 `moon.pkg` 添加
 
 ```moonbit
 import {
