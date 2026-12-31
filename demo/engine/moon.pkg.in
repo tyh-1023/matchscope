@@ -1,0 +1,6 @@
+import {
+  "tyh-1023/matchscope",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")

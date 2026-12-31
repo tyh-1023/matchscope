@@ -1,0 +1,118 @@
+///|
+/// MatchScope preview bridge. MIT. No graph computation in JavaScript.
+extern "js" fn install(
+  analyze : (Int32, Int32, FixedArray[FixedArray[Int32]]) -> String,
+) -> Unit =
+  #| (analyze) => {
+  #|   globalThis.matchscopeAnalyze = (nLeft, nRight, edges) => {
+  #|     const valid = (v, bound) => Number.isInteger(v) && v >= 0 && v < bound;
+  #|     if (!valid(nLeft, 7) || !valid(nRight, 7)) {
+  #|       throw new RangeError("Each side must have 0 to 6 vertices.");
+  #|     }
+  #|     if (!Array.isArray(edges)) throw new TypeError("Expected an array of pairs.");
+  #|     for (const p of edges) {
+  #|       if (!Array.isArray(p) || p.length !== 2) throw new TypeError("Expected [left, right].");
+  #|       if (!valid(p[0], nLeft) || !valid(p[1], nRight)) {
+  #|         throw new RangeError("Expected zero-based vertex IDs within the declared sides.");
+  #|       }
+  #|     }
+  #|     return JSON.parse(analyze(nLeft, nRight, edges));
+  #|   };
+  #| }
+
+///|
+fn pairs(values : Array[(Int32, Int32)]) -> Json {
+  Json::array(values.map(p => @json.to_json([p.0, p.1])))
+}
+
+///|
+fn evidence(g : @matchscope.Graph, r : @matchscope.Report) -> Json {
+  let base = r.proof()
+  guard g.verify(base) else { abort("Invalid baseline proof") }
+  let edges : Array[Json] = []
+  for entry in r.edges() {
+    let (u, v, status) = entry
+    let take : @matchscope.Constraint = Require(u, v)
+    let skip : @matchscope.Constraint = Exclude(u, v)
+    guard r.constrain(take) is Some(req) && g.verify(req, rule=take) else {
+      abort("Invalid required-edge proof")
+    }
+    guard r.constrain(skip) is Some(exc) && g.verify(exc, rule=skip) else {
+      abort("Invalid excluded-edge proof")
+    }
+    let label = match status {
+      Forced => "forced"
+      Flexible => "flexible"
+      Forbidden => "forbidden"
+    }
+    let alternative = match (r.alternative(u, v), status) {
+      (Some(other), Flexible) => {
+        let proof : @matchscope.Proof = { matching: other, cover: base.cover }
+        guard g.verify(proof) &&
+          other.contains((u, v)) != base.matching.contains((u, v)) else {
+          abort("Invalid alternative")
+        }
+        pairs(other)
+      }
+      (None, Forced) | (None, Forbidden) => @json.null
+      _ => abort("Unexpected alternative")
+    }
+    edges.push({
+      "left": @json.to_json(u),
+      "right": @json.to_json(v),
+      "status": Json::string(label),
+      "alternative": alternative,
+      "required": pairs(req.matching),
+      "excluded": pairs(exc.matching),
+    })
+  }
+  let repairs : Array[Json] = []
+  let choices = r.repair_options()
+  for u in choices.left {
+    for v in choices.right {
+      guard r.repair(u, v) is Some(plan) && g.verify_repair(plan) else {
+        abort("Invalid capacity proof")
+      }
+      repairs.push({
+        "added": @json.to_json([u, v]),
+        "matching": pairs(plan.matching),
+      })
+    }
+  }
+  let shortage : Json = match r.left_shortage() {
+    None => @json.null
+    Some(gap) =>
+      {
+        "demand": @json.to_json(gap.demand),
+        "neighbors": @json.to_json(gap.neighbors),
+        "deficit": @json.to_json(gap.deficit),
+      }
+  }
+  {
+    "size": @json.to_json(r.size),
+    "matching": pairs(base.matching),
+    "edges": Json::array(edges),
+    "cover": {
+      "left": @json.to_json(base.cover.left),
+      "right": @json.to_json(base.cover.right),
+    },
+    "shortage": shortage,
+    "repairs": Json::array(repairs),
+    "verified": @json.to_json(true),
+  }
+}
+
+///|
+fn analyze(n : Int32, m : Int32, raw : FixedArray[FixedArray[Int32]]) -> String {
+  let input = []
+  for row in raw {
+    input.push((row[0], row[1]))
+  }
+  guard @matchscope.graph(n, m, input) is Ok(g) else { abort("Invalid graph") }
+  evidence(g, g.analyze()).stringify()
+}
+
+///|
+fn main {
+  install(analyze)
+}

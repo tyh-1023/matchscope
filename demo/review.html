@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>MatchScope · 一对一分配实验台</title>
+<style>/* STYLE */</style>
+</head><body>
+<header><div class="wrap mast">
+<div class="brand"><svg viewBox="0 0 32 32" width="31" height="31" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#124f4c"/><path d="M8 9h16M8 23h16M8 23L24 9" stroke="#d2f3e1" stroke-width="1.8"/><g fill="#d2f3e1"><circle cx="8" cy="9" r="3.2"/><circle cx="8" cy="23" r="3.2"/><circle cx="24" cy="9" r="3.2"/><circle cx="24" cy="23" r="3.2"/></g></svg>MatchScope</div>
+<div class="toolTitle">一对一分配实验台</div><div class="tech">MoonBit <span>离线运行</span></div></div></header>
+<main class="wrap">
+<section class="bar" aria-label="场景和修改">
+<nav aria-label="示例场景" id="scenes"></nav>
+<div class="history"><button id="undo" disabled><svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m7 4-4 4 4 4M3 8h9a4.5 4.5 0 0 1 0 9H8"/></svg>撤销</button><button id="reset">还原示例</button></div>
+</section>
+<div class="headline"><div><h1 id="headline"></h1><p id="explain"></p></div>
+<div class="max"><span id="metric"></span><strong id="score"></strong></div></div>
+<div class="board">
+<section class="panel matrix"><div class="row cap"><h2>候选关系</h2><span id="edgecount"></span></div>
+<div class="gridbox" id="grid"></div>
+<div class="legend"><span><i class="ico forced"></i>必选</span><span><i class="ico flexible"></i>可替换</span><span><i class="ico forbidden"></i>会少一对</span><span><i class="ico repair"></i>可补一对</span></div>
+<p class="hint" id="hint">选中格子查看原因。带勾的是当前方案，空位可添加候选。</p>
+</section>
+<section class="panel analysis" aria-labelledby="proofTitle">
+<div id="analysis"></div><div id="plan"></div>
+</section></div>
+<section class="evidence">
+<div class="literal" id="facts"></div>
+<details id="more"><summary>展开数学证据和复现数据</summary><div class="detail" id="detail"></div><button id="save" type="button">下载当前输入 JSON</button><p class="hint">导出的是当前候选集合，不含右侧的临时试算。可交给 MatchScope 的 audit 命令复算。</p></details>
+</section>
+<footer><span>本地演示 · 虚构数据 · 无网络请求</span><span>MatchScope 804301c　MIT　·　Codex 辅助制作</span></footer>
+<div class="visually-hidden" role="status" id="status"></div>
+</main><noscript>请使用启用 JavaScript 的浏览器打开本地文件。</noscript>
+<script>/* ENGINE */</script>
+<script>/* REVIEW */</script>
+</body></html>
